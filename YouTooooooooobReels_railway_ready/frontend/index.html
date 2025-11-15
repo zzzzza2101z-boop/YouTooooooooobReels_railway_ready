@@ -1,0 +1,130 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AI Reels Maker - YouTooooooooobReels</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+/* Small visual tweaks to emulate modern AI UIs */
+body { background: linear-gradient(180deg,#0b1220 0%, #071223 100%); color: #e6eef8; }
+.container { max-width: 980px; margin: 40px auto; }
+.card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.04); backdrop-filter: blur(6px); }
+.btn-primary { background: linear-gradient(90deg,#6d28d9,#4f46e5); }
+.progress { background: linear-gradient(90deg,#06b6d4,#3b82f6); height:8px; border-radius:999px; }
+</style>
+</head>
+<body>
+<div class="container p-4">
+  <div class="card p-6 rounded-2xl shadow-xl">
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="text-3xl font-bold">🎛️ AI Reels Maker — YouTooooooooobReels</h1>
+      <div class="text-sm text-slate-300">نسخة خاصة • مفاتح API اختيارية</div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div>
+        <label class="block mb-2 text-slate-300">رابط فيديو YouTube</label>
+        <input id="url" class="w-full p-3 rounded-lg bg-slate-900 text-white" placeholder="https://youtube.com/..." />
+        <div class="flex gap-3 mt-3">
+          <div class="flex-1">
+            <label class="block mb-2 text-slate-300">ثواني لكل كليب</label>
+            <input id="seconds" type="number" value="12" class="w-full p-3 rounded-lg bg-slate-900 text-white" />
+          </div>
+          <div class="w-32">
+            <label class="block mb-2 text-slate-300">عدد الكليبات</label>
+            <input id="clips" type="number" value="3" class="w-full p-3 rounded-lg bg-slate-900 text-white" />
+          </div>
+        </div>
+
+        <label class="block mt-4 mb-2 text-slate-300">كلمة المرور (مختصر)</label>
+        <input id="password" class="w-full p-3 rounded-lg bg-slate-900 text-white" placeholder="PRIVATE PASSWORD" />
+
+        <div class="mt-4 flex items-center gap-3">
+          <button id="go" class="btn-primary px-5 py-3 rounded-xl text-white font-semibold">استخراج</button>
+          <button id="clear" class="px-4 py-3 rounded-xl bg-slate-800 text-white">مسح</button>
+        </div>
+
+        <div class="mt-4">
+          <label class="inline-flex items-center gap-2"><input id="transcribe" type="checkbox" /> <span class="text-slate-300">ترجمة تلقائية (اختياري)</span></label>
+          <label class="inline-flex items-center gap-2 mr-6"><input id="burnsubs" type="checkbox" /> <span class="text-slate-300">حرق الترجمة على الفيديو</span></label>
+        </div>
+
+        <div class="mt-6">
+          <div id="status" class="text-slate-300"></div>
+          <div id="progressWrap" class="w-full bg-slate-800 rounded-full mt-3 overflow-hidden hidden"><div id="progressBar" class="progress" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="p-4 rounded-lg bg-gradient-to-b from-slate-900 to-slate-800 h-full">
+          <h3 class="text-lg font-semibold">نصيحة احترافية</h3>
+          <p class="text-slate-300 mt-2">- تأكد أنك تستخدم فيديو يسمح بالاستعمال. <br>- النسخة الذكية تنزل فقط المقاطع المطلوبة (لا تنزل الفيديو كامل) لتوفّر المساحة والوقت.</p>
+
+          <div class="mt-6">
+            <h4 class="text-slate-300 mb-2">النتائج</h4>
+            <div id="results" class="space-y-2"></div>
+          </div>
+
+          <div class="mt-6 text-sm text-slate-400">
+            <div>Server status: <span id="srv" class="font-medium">unknown</span></div>
+            <div class="mt-2">Ready to create TikTok-friendly clips — 9:16 crop</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="mt-6 text-center text-slate-400">
+      Built with ❤️ — AI UX inspired interface
+    </footer>
+  </div>
+</div>
+
+<script>
+async function checkServer(){
+  try{
+    const r = await fetch('/');
+    document.getElementById('srv').innerText = 'running';
+  }catch(e){ document.getElementById('srv').innerText = 'offline'; }
+}
+checkServer();
+
+document.getElementById('clear').onclick = ()=>{
+  document.getElementById('url').value=''; document.getElementById('seconds').value='12'; document.getElementById('clips').value='3'; document.getElementById('password').value=''; document.getElementById('results').innerHTML=''; document.getElementById('status').innerText=''; document.getElementById('progressWrap').classList.add('hidden');
+}
+document.getElementById('go').onclick = async ()=>{
+  const url = document.getElementById('url').value;
+  const seconds = document.getElementById('seconds').value;
+  const clips = document.getElementById('clips').value;
+  const password = document.getElementById('password').value;
+  const transcribe = document.getElementById('transcribe').checked;
+  const burnsubs = document.getElementById('burnsubs').checked;
+
+  if(!url){ alert('أدخل رابط يوتيوب'); return; }
+  document.getElementById('status').innerText = '⏳ جاري المعالجة — سيبدأ التنزيل الجزئي الآن...';
+  document.getElementById('progressWrap').classList.remove('hidden');
+  document.getElementById('progressBar').style.width = '10%';
+  document.getElementById('results').innerHTML='';
+
+  try{
+    const res = await fetch('/api/process', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ youtube: url, seconds: seconds, clips: clips, password: password, transcribe: transcribe, burn_subs: burnsubs })
+    });
+    const data = await res.json();
+    if(!res.ok){ document.getElementById('status').innerText = '❌ ' + (data.error || 'خطأ'); document.getElementById('progressBar').style.width='0%'; return; }
+    document.getElementById('status').innerText = '✅ انتهى! يمكنك تنزيل كل كليب على حدة.';
+    document.getElementById('progressBar').style.width = '100%';
+    const results = document.getElementById('results');
+    data.clips.forEach((url,i)=>{
+      const a = document.createElement('a');
+      a.href = url; a.className='block mt-2 p-3 rounded-lg bg-slate-900 text-white'; a.innerText = '⬇️ تحميل clip ' + (i+1);
+      results.appendChild(a);
+    });
+  }catch(e){ document.getElementById('status').innerText = 'خطأ: ' + e.message; document.getElementById('progressBar').style.width='0%'; }
+}
+</script>
+</body>
+</html>
